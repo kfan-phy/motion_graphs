@@ -1,0 +1,2151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Motion Graphs</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        window.MathJax = {
+            tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']] },
+            options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            transition: background-color 0.25s, color 0.25s;
+        }
+        .math-sym { font-family: 'Times New Roman', Times, serif; font-style: italic; }
+
+        /* Custom Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+            height: 6px;
+            border-radius: 3px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #3b82f6;
+            cursor: pointer;
+            margin-top: -5px;
+            box-shadow: 0 0 8px rgba(59, 130, 246, 0.5);
+            transition: transform 0.1s;
+        }
+        input[type=range]::-webkit-slider-thumb:hover { transform: scale(1.18); }
+        input[type=range]:disabled::-webkit-slider-thumb { background: #64748b; box-shadow: none; cursor: not-allowed; }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 6px;
+            cursor: pointer;
+            background: #334155;
+            border-radius: 3px;
+        }
+
+        /* Toggle Switch */
+        .toggle-track { background-color: #475569; transition: background-color 0.2s; }
+        .toggle-dot { transition: transform 0.2s; }
+        input:checked ~ .toggle-track { background-color: #3b82f6 !important; }
+        input:checked ~ .toggle-dot { transform: translateX(1rem) !important; }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.6); }
+
+        /* Modal Transitions */
+        .modal-panel { transition: opacity 0.2s ease; }
+        .modal-panel [data-modal-panel] { transition: transform 0.2s ease; }
+        .quiz-item { margin-bottom: 1.15rem; padding-bottom: 0.9rem; border-bottom: 1px solid #334155; }
+        .quiz-item:last-child { border-bottom: none; margin-bottom: 0; }
+
+        /* Segmented sign buttons */
+        .dir-btn { border: 1px solid #475569; background: #0f172a; color: #94a3b8; transition: all 0.15s; }
+        .dir-btn.active { border-color: #3b82f6; background: #1d4ed8; color: #ffffff; }
+
+        /* Theme: Light Mode Overrides */
+        body.light-mode { background-color: #f1f5f9; color: #0f172a; }
+        body.light-mode .app-header { background-color: #ffffff; border-color: #cbd5e1; color: #0f172a; }
+        body.light-mode .app-sidebar { background-color: #ffffff; border-color: #cbd5e1; }
+        body.light-mode .app-stage { background-color: #f1f5f9; }
+        body.light-mode .app-card { background-color: #ffffff; border-color: #cbd5e1; }
+        body.light-mode .sub-card { background-color: #f8fafc; border-color: #e2e8f0; }
+        body.light-mode .text-title { color: #0f172a; }
+        body.light-mode .text-muted { color: #64748b; }
+        body.light-mode .text-label { color: #334155; }
+        body.light-mode .ctrl-select { background-color: #f8fafc; border-color: #cbd5e1; color: #0f172a; }
+        body.light-mode .ctrl-btn-secondary { background-color: #e2e8f0; border-color: #cbd5e1; color: #1e293b; }
+        body.light-mode .ctrl-btn-secondary:hover { background-color: #cbd5e1; color: #0f172a; }
+        body.light-mode .dir-btn { border-color: #cbd5e1; background: #f8fafc; color: #475569; }
+        body.light-mode .dir-btn.active { border-color: #2563eb; background: #2563eb; color: #ffffff; }
+        body.light-mode input[type=range]::-webkit-slider-runnable-track { background: #cbd5e1; }
+        body.light-mode .toggle-track { background-color: #cbd5e1; }
+        body.light-mode .modal-box { background-color: #ffffff; border-color: #cbd5e1; color: #0f172a; }
+        body.light-mode .modal-head { background-color: #f8fafc; border-color: #e2e8f0; }
+        body.light-mode .modal-foot { border-color: #e2e8f0; }
+        body.light-mode .quiz-item { border-bottom-color: #e2e8f0; }
+        body.light-mode .quiz-opt { border-color: #cbd5e1; background-color: #f8fafc; color: #0f172a; }
+        body.light-mode .quiz-opt:hover { background-color: #eff6ff; border-color: #3b82f6; }
+        body.light-mode .quiz-ans { background-color: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+        body.light-mode .teach-btn-steps { background-color: #eef2ff; border-color: #818cf8; color: #3730a3; }
+        body.light-mode .teach-btn-principle { background-color: #eff6ff; border-color: #60a5fa; color: #1e40af; }
+        body.light-mode .teach-btn-quiz { background-color: #f5f3ff; border-color: #a78bfa; color: #5b21b6; }
+        body.light-mode .val-blue { color: #2563eb; }
+        body.light-mode .val-green { color: #16a34a; }
+        body.light-mode .val-purple { color: #9333ea; }
+        body.light-mode .val-red { color: #dc2626; }
+        body.light-mode .status-box { background-color: #f1f5f9; border-color: #cbd5e1; color: #334155; }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="app-header bg-slate-900 border-b border-slate-700 px-4 py-3 flex flex-wrap justify-between items-center gap-2 shadow-md z-20 shrink-0">
+        <div class="min-w-0 flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-teal-400 flex items-center justify-center shadow shrink-0">
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 17 9 11 13 15 21 7"></polyline>
+                    <polyline points="14 7 21 7 21 14"></polyline>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-lg sm:text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-teal-400 leading-tight">Motion Graphs</h1>
+                <p class="text-xs text-slate-400 text-muted">A Level Physics: Kinematics Core Concept</p>
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-steps" class="teach-btn-steps text-xs font-semibold px-3 py-1.5 rounded-lg border border-indigo-400/70 bg-indigo-900/40 text-indigo-200 hover:bg-indigo-800/60 transition">Steps</button>
+            <button type="button" id="btn-principle" class="teach-btn-principle text-xs font-semibold px-3 py-1.5 rounded-lg border border-blue-400/70 bg-blue-900/40 text-blue-200 hover:bg-blue-800/60 transition">Principle</button>
+            <button type="button" id="btn-quiz" class="teach-btn-quiz text-xs font-semibold px-3 py-1.5 rounded-lg border border-violet-400/70 bg-violet-900/40 text-violet-200 hover:bg-violet-800/60 transition">Quiz</button>
+            <button type="button" id="btn-theme" onclick="toggleTheme()" class="ctrl-btn-secondary text-slate-300 hover:text-white p-1.5 bg-slate-800 rounded-lg hover:bg-slate-700 border border-slate-600 transition" title="Toggle Light/Dark Mode">
+                <svg id="theme-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="19.36" x2="19.78" y2="20.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-0">
+
+        <!-- Left Control & Telemetry Sidebar -->
+        <aside class="app-sidebar w-full lg:w-[330px] xl:w-[350px] bg-slate-800 border-b lg:border-b-0 lg:border-r border-slate-700 p-4 sm:p-5 flex flex-col gap-4 overflow-y-auto shrink-0 max-h-[44vh] lg:max-h-none z-10 shadow-xl">
+
+            <!-- 1. Motion Type -->
+            <section class="space-y-2">
+                <h2 class="text-sm font-semibold text-white text-title border-l-4 border-blue-500 pl-2">1. Motion Type</h2>
+                <select id="select-motion" onchange="onMotionTypeChange()" class="ctrl-select block w-full p-2.5 text-sm rounded-lg bg-slate-900 border border-slate-600 text-slate-100 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none">
+                    <optgroup label="Horizontal Motion (Car)">
+                        <option value="0">At constant velocity</option>
+                        <option value="1">Slowing down uniformly to rest</option>
+                        <option value="2">Speeding up uniformly</option>
+                        <option value="3">Speeding up then slowing down</option>
+                        <option value="4">Slowing down to rest then speeding up in the opposite direction</option>
+                    </optgroup>
+                    <optgroup label="Motion under Gravity (Ball)">
+                        <option value="5">Motion of ball projected upwards</option>
+                        <option value="6">Motion of ball released from rest</option>
+                        <option value="7">Motion of ball projected downwards</option>
+                        <option value="8">Motion of ball bouncing with rebounds</option>
+                    </optgroup>
+                </select>
+                <p id="motion-formula-hint" class="text-[11px] text-slate-400 text-muted leading-snug"></p>
+
+                <!-- Gravity-only Options (Positive Direction & Rebound Elasticity) -->
+                <div id="gravity-options" class="hidden pt-1 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-medium text-slate-300 text-label">Positive Direction:</span>
+                        <div class="grid grid-cols-2 gap-1 flex-1 max-w-[195px]">
+                            <button type="button" id="btn-dir-up" onclick="setGravityDir(1)" class="dir-btn active text-[11px] font-semibold py-1 px-2 rounded-md">Upwards (+)</button>
+                            <button type="button" id="btn-dir-down" onclick="setGravityDir(-1)" class="dir-btn text-[11px] font-semibold py-1 px-2 rounded-md">Downwards (+)</button>
+                        </div>
+                    </div>
+                    <div id="rebound-e-row" class="hidden flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-medium text-slate-300 text-label">Rebound Elasticity (<span class="math-sym">e</span>):</span>
+                        <select id="select-restitution" onchange="onRestitutionChange()" class="ctrl-select rounded-md px-2 py-1 bg-slate-900 border border-slate-600 text-slate-200 text-xs outline-none">
+                            <option value="0.6">0.60 (Low)</option>
+                            <option value="0.75" selected>0.75 (Medium)</option>
+                            <option value="0.85">0.85 (High)</option>
+                            <option value="1.0">1.00 (Elastic)</option>
+                        </select>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. Initial Velocity / Drop Height -->
+            <section id="param2-section" class="space-y-2">
+                <div class="flex justify-between items-center">
+                    <h2 id="param2-title" class="text-sm font-semibold text-white text-title border-l-4 border-teal-400 pl-2">2. Initial Velocity (<span class="math-sym">u</span>)</h2>
+                    <span class="font-mono font-bold text-sm text-blue-300 val-blue"><span id="u-val">10</span> <span id="u-unit">m/s</span></span>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btn-u-down" onclick="stepInitVelocity(-1)" class="ctrl-btn-secondary w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-600 text-white font-bold flex items-center justify-center shrink-0 transition" title="Decrease value">−</button>
+                    <input type="range" id="u-slider" min="-20" max="20" step="1" value="10" oninput="onInitVelocitySlider()">
+                    <button type="button" id="btn-u-up" onclick="stepInitVelocity(1)" class="ctrl-btn-secondary w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 border border-slate-600 text-white font-bold flex items-center justify-center shrink-0 transition" title="Increase value">+</button>
+                </div>
+                <div id="u-ticks" class="flex justify-between text-[10px] text-slate-400 text-muted px-9">
+                    <span id="u-tick-min">−20 m/s (Left)</span>
+                    <span id="u-tick-mid">0</span>
+                    <span id="u-tick-max">+20 m/s (Right)</span>
+                </div>
+            </section>
+
+            <!-- 3. Display Options -->
+            <section class="space-y-2.5">
+                <h2 class="text-sm font-semibold text-white text-title border-l-4 border-purple-400 pl-2">3. Display Options</h2>
+
+                <label class="flex items-center justify-between cursor-pointer select-none">
+                    <span class="text-xs sm:text-sm text-label flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-green-400 inline-block"></span>
+                        <span>Displacement–Time (<span class="math-sym">s–t</span>)</span>
+                    </span>
+                    <div class="relative">
+                        <input type="checkbox" id="chk-st" class="sr-only" checked onchange="updateGraphVisibility()">
+                        <div class="toggle-track w-10 h-6 rounded-full"></div>
+                        <div class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full shadow-sm"></div>
+                    </div>
+                </label>
+
+                <label class="flex items-center justify-between cursor-pointer select-none">
+                    <span class="text-xs sm:text-sm text-label flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-400 inline-block"></span>
+                        <span>Velocity–Time (<span class="math-sym">v–t</span>)</span>
+                    </span>
+                    <div class="relative">
+                        <input type="checkbox" id="chk-vt" class="sr-only" checked onchange="updateGraphVisibility()">
+                        <div class="toggle-track w-10 h-6 rounded-full"></div>
+                        <div class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full shadow-sm"></div>
+                    </div>
+                </label>
+
+                <label class="flex items-center justify-between cursor-pointer select-none">
+                    <span class="text-xs sm:text-sm text-label flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-red-400 inline-block"></span>
+                        <span>Acceleration–Time (<span class="math-sym">a–t</span>)</span>
+                    </span>
+                    <div class="relative">
+                        <input type="checkbox" id="chk-at" class="sr-only" checked onchange="updateGraphVisibility()">
+                        <div class="toggle-track w-10 h-6 rounded-full"></div>
+                        <div class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full shadow-sm"></div>
+                    </div>
+                </label>
+
+                <label class="flex items-center justify-between cursor-pointer select-none">
+                    <span class="text-xs sm:text-sm text-label flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>
+                        <span>Stroboscopic Dots (0.5 s)</span>
+                    </span>
+                    <div class="relative">
+                        <input type="checkbox" id="chk-dots" class="sr-only" checked onchange="renderAll()">
+                        <div class="toggle-track w-10 h-6 rounded-full"></div>
+                        <div class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full shadow-sm"></div>
+                    </div>
+                </label>
+
+                <label class="flex items-center justify-between cursor-pointer select-none">
+                    <span class="text-xs sm:text-sm text-label flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-purple-400 inline-block"></span>
+                        <span>Shade Area under <span class="math-sym">v–t</span></span>
+                    </span>
+                    <div class="relative">
+                        <input type="checkbox" id="chk-area" class="sr-only" onchange="renderAll()">
+                        <div class="toggle-track w-10 h-6 rounded-full"></div>
+                        <div class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full shadow-sm"></div>
+                    </div>
+                </label>
+
+                <label class="flex items-center justify-between cursor-pointer select-none">
+                    <span class="text-xs sm:text-sm text-label flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-400 inline-block"></span>
+                        <span>Keep Previous Traces</span>
+                    </span>
+                    <div class="relative">
+                        <input type="checkbox" id="chk-keep" class="sr-only" onchange="onKeepTraceChange()">
+                        <div class="toggle-track w-10 h-6 rounded-full"></div>
+                        <div class="toggle-dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full shadow-sm"></div>
+                    </div>
+                </label>
+            </section>
+
+            <!-- 4. Controls -->
+            <section class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-semibold text-white text-title border-l-4 border-green-500 pl-2">4. Controls</h2>
+                    <div class="flex items-center gap-1 text-xs">
+                        <span class="text-slate-400 text-muted">Speed:</span>
+                        <select id="select-speed" onchange="state.speedScale = parseFloat(this.value)" class="ctrl-select rounded px-1.5 py-0.5 bg-slate-900 border border-slate-600 text-slate-200 text-xs outline-none">
+                            <option value="0.5">0.5×</option>
+                            <option value="1" selected>1.0×</option>
+                            <option value="1.5">1.5×</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" id="btn-play" onclick="togglePlay()" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2.5 px-4 rounded-lg font-semibold text-sm transition shadow flex items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+                        <span>Start</span>
+                    </button>
+                    <button type="button" id="btn-reset" onclick="resetSim(true)" class="ctrl-btn-secondary px-4 bg-slate-700 hover:bg-slate-600 border border-slate-600 text-white py-2.5 rounded-lg font-medium text-sm transition flex items-center justify-center" title="Reset All">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 5. Real-Time Telemetry -->
+            <section class="space-y-2 mt-auto">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-semibold text-white text-title border-l-4 border-amber-400 pl-2">Live Data</h2>
+                    <span id="inspect-badge" class="hidden text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">Inspecting</span>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5 text-sm">
+                    <div class="sub-card bg-slate-900/70 rounded-lg p-2.5 border border-slate-700">
+                        <span class="text-xs text-slate-400 text-muted block mb-0.5">Time <span class="math-sym">t</span></span>
+                        <span class="font-mono text-blue-300 val-blue font-semibold text-lg"><span id="val-t">0.0</span> s</span>
+                    </div>
+                    <div class="sub-card bg-slate-900/70 rounded-lg p-2.5 border border-slate-700">
+                        <span class="text-xs text-slate-400 text-muted block mb-0.5">Displacement <span class="math-sym">s</span></span>
+                        <span class="font-mono text-green-300 val-green font-semibold text-lg"><span id="val-s">0.0</span> m</span>
+                    </div>
+                    <div class="sub-card bg-slate-900/70 rounded-lg p-2.5 border border-slate-700">
+                        <span class="text-xs text-slate-400 text-muted block mb-0.5">Velocity <span class="math-sym">v</span></span>
+                        <span class="font-mono text-purple-300 val-purple font-semibold text-lg"><span id="val-v">10.0</span> m/s</span>
+                    </div>
+                    <div class="sub-card bg-slate-900/70 rounded-lg p-2.5 border border-slate-700">
+                        <span class="text-xs text-slate-400 text-muted block mb-0.5">Acceleration <span class="math-sym">a</span></span>
+                        <span class="font-mono text-red-300 val-red font-semibold text-lg"><span id="val-a">0.0</span> m/s²</span>
+                    </div>
+                </div>
+                <div id="status-bar" class="status-box text-xs rounded-lg px-3 py-2 bg-slate-900/80 border border-slate-700 text-slate-300 font-medium text-center">
+                    Ready. Press Start to begin.
+                </div>
+            </section>
+        </aside>
+
+        <!-- Right Simulation & Graphs Stage -->
+        <section class="app-stage flex-1 flex flex-col bg-slate-950 overflow-hidden min-h-0 p-3 sm:p-4 gap-3 sm:gap-4">
+
+            <!-- Top: Car Track OR Gravity Ball Visualization -->
+            <div class="app-card relative h-[36%] min-h-[175px] bg-slate-900 border border-slate-700 rounded-2xl shadow-lg overflow-hidden shrink-0">
+                <canvas id="carCanvas" class="w-full h-full block"></canvas>
+
+                <!-- Top-left sign convention badge -->
+                <div class="absolute top-2.5 left-3 flex items-center gap-2 pointer-events-none select-none">
+                    <span id="sign-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-800/85 border border-slate-600/70 text-slate-200 backdrop-blur-sm">
+                        ← Negative (−) &nbsp;|&nbsp; Positive (+) →
+                    </span>
+                </div>
+
+                <!-- Top-right legend -->
+                <div class="absolute top-2.5 right-3 hidden sm:flex items-center gap-3 text-[11px] px-2.5 py-1 rounded-full bg-slate-800/85 border border-slate-600/70 text-slate-200 backdrop-blur-sm pointer-events-none select-none">
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-1 bg-blue-400 inline-block rounded"></span> <span class="math-sym">v</span></span>
+                    <span class="flex items-center gap-1"><span class="w-2.5 h-1 bg-red-400 inline-block rounded"></span> <span class="math-sym">a</span></span>
+                    <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span> 0.5 s dots</span>
+                </div>
+            </div>
+
+            <!-- Bottom: Synchronized Graphs Grid -->
+            <div id="graphs-grid" class="flex-1 grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 min-h-0">
+
+                <!-- s-t Graph Card -->
+                <div id="card-st" class="app-card bg-slate-900 border border-slate-700 rounded-2xl shadow-lg flex flex-col overflow-hidden min-h-[150px]">
+                    <div class="px-3.5 py-2 border-b border-slate-700/70 flex justify-between items-center shrink-0">
+                        <span class="text-xs sm:text-sm font-semibold text-green-400 val-green flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-green-400"></span>
+                            Displacement–Time (<span class="math-sym">s–t</span>)
+                        </span>
+                        <span class="text-[10px] text-slate-400 text-muted font-mono">Slope = <span class="math-sym">v</span></span>
+                    </div>
+                    <div class="relative flex-1 min-h-0">
+                        <canvas id="chartST" class="w-full h-full block cursor-crosshair"></canvas>
+                    </div>
+                </div>
+
+                <!-- v-t Graph Card -->
+                <div id="card-vt" class="app-card bg-slate-900 border border-slate-700 rounded-2xl shadow-lg flex flex-col overflow-hidden min-h-[150px]">
+                    <div class="px-3.5 py-2 border-b border-slate-700/70 flex justify-between items-center shrink-0">
+                        <span class="text-xs sm:text-sm font-semibold text-blue-400 val-blue flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-blue-400"></span>
+                            Velocity–Time (<span class="math-sym">v–t</span>)
+                        </span>
+                        <span class="text-[10px] text-slate-400 text-muted font-mono">Slope = <span class="math-sym">a</span> | Area = <span class="math-sym">s</span></span>
+                    </div>
+                    <div class="relative flex-1 min-h-0">
+                        <canvas id="chartVT" class="w-full h-full block cursor-crosshair"></canvas>
+                    </div>
+                </div>
+
+                <!-- a-t Graph Card -->
+                <div id="card-at" class="app-card bg-slate-900 border border-slate-700 rounded-2xl shadow-lg flex flex-col overflow-hidden min-h-[150px]">
+                    <div class="px-3.5 py-2 border-b border-slate-700/70 flex justify-between items-center shrink-0">
+                        <span class="text-xs sm:text-sm font-semibold text-red-400 val-red flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-red-400"></span>
+                            Acceleration–Time (<span class="math-sym">a–t</span>)
+                        </span>
+                        <span class="text-[10px] text-slate-400 text-muted font-mono">Area = Δ<span class="math-sym">v</span></span>
+                    </div>
+                    <div class="relative flex-1 min-h-0">
+                        <canvas id="chartAT" class="w-full h-full block cursor-crosshair"></canvas>
+                    </div>
+                </div>
+
+            </div>
+            <p class="text-[11px] text-slate-400 text-muted text-center shrink-0 -mt-1.5 hidden sm:block">
+                Tip: Click or drag along any plotted graph to inspect the instantaneous time, displacement, velocity, and acceleration.
+            </p>
+        </section>
+    </main>
+
+    <!-- Modal: Steps -->
+    <div id="modal-steps" class="modal-panel fixed inset-0 z-50 hidden opacity-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="steps-title">
+        <div data-modal-panel class="modal-box bg-slate-800 border border-slate-600 rounded-2xl max-w-2xl w-full shadow-2xl flex flex-col max-h-[88vh] scale-95">
+            <div class="modal-head p-4 border-b border-slate-700 flex justify-between items-center bg-slate-900/50 rounded-t-2xl">
+                <h2 id="steps-title" class="text-lg font-bold text-white text-title">Observation Steps</h2>
+                <button type="button" class="text-slate-400 hover:text-white text-2xl leading-none" data-close-modal="modal-steps" aria-label="Close">&times;</button>
+            </div>
+            <ol class="p-6 overflow-y-auto text-slate-300 text-label space-y-3 list-decimal pl-10 text-sm leading-relaxed">
+                <li>Select <strong>At constant velocity</strong> with $u = 10\text{ m/s}$ and press <strong>Start</strong>. Observe the evenly spaced 0.5 s dots on the track, the straight sloped $s\text{–}t$ graph, horizontal $v\text{–}t$ graph, and zero $a\text{–}t$ line.</li>
+                <li>Switch to <strong>Slowing down uniformly to rest</strong> ($a = -3\text{ m/s}^2$ for $u > 0$). Watch the dot spacing narrow and verify that the $s\text{–}t$ curve flattens to zero gradient exactly when $v = 0$.</li>
+                <li>Test <strong>Speeding up then slowing down</strong> and <strong>Slowing down to rest then speeding up in the opposite direction</strong>. Toggle <strong>Shade Area under $v\text{–}t$</strong> to verify how positive and negative areas combine to give displacement $s$.</li>
+                <li>Under <strong>Motion under Gravity (Ball)</strong>, test <strong>projected upwards</strong>, <strong>released from rest</strong>, and <strong>projected downwards</strong>. Toggle <strong>Upwards (+)</strong> vs <strong>Downwards (+)</strong> to see how the sign convention flips $s$, $v$, and $a$ ($g = 9.81\text{ m/s}^2$).</li>
+                <li>Select <strong>Motion of ball bouncing with rebounds</strong>. Notice the parallel straight segments of equal slope ($\mp 9.81\text{ m/s}^2$) on the $v\text{–}t$ graph, sharp velocity reversals at each impact, and shrinking parabolic arches on the $s\text{–}t$ graph. Try changing elasticity $e$ to $1.00$ to compare elastic vs inelastic rebounds.</li>
+            </ol>
+            <div class="modal-foot p-4 border-t border-slate-700 flex justify-end">
+                <button type="button" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg text-sm font-semibold" data-close-modal="modal-steps">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Principle -->
+    <div id="modal-principle" class="modal-panel fixed inset-0 z-50 hidden opacity-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="principle-title">
+        <div data-modal-panel class="modal-box bg-slate-800 border border-slate-600 rounded-2xl max-w-2xl w-full shadow-2xl flex flex-col max-h-[88vh] scale-95">
+            <div class="modal-head p-4 border-b border-slate-700 flex justify-between items-center bg-slate-900/50 rounded-t-2xl">
+                <h2 id="principle-title" class="text-lg font-bold text-white text-title">Physics Principle</h2>
+                <button type="button" class="text-slate-400 hover:text-white text-2xl leading-none" data-close-modal="modal-principle" aria-label="Close">&times;</button>
+            </div>
+            <div id="principle-body" class="p-6 overflow-y-auto text-slate-300 text-label space-y-4 text-sm leading-relaxed">
+                <section>
+                    <h3 class="text-base font-bold text-white text-title mb-1.5 border-l-4 border-green-500 pl-2">1. Displacement–Time ($s\text{–}t$) Graph</h3>
+                    <p>Displacement $s$ is a vector measured from the starting position ($0\text{ m}$). The <strong>gradient (slope)</strong> of the $s\text{–}t$ graph equals the instantaneous velocity:</p>
+                    <p class="my-1.5 text-center">$$v = \frac{\Delta s}{\Delta t}$$</p>
+                    <p>A straight line indicates constant velocity; a curving line indicates acceleration. A zero slope (horizontal tangent) means the object is momentarily at rest.</p>
+                </section>
+                <section>
+                    <h3 class="text-base font-bold text-white text-title mb-1.5 border-l-4 border-blue-500 pl-2">2. Velocity–Time ($v\text{–}t$) Graph</h3>
+                    <p>The <strong>gradient</strong> of the $v\text{–}t$ graph equals the acceleration $a = \frac{\Delta v}{\Delta t}$, while the <strong>signed area</strong> between the curve and the time axis equals the displacement:</p>
+                    <p class="my-1.5 text-center">$$s = v \Delta t$$</p>
+                    <p>When the $v\text{–}t$ line crosses the time axis ($v = 0$), the object reverses direction and reaches a turning point (maximum or minimum displacement) on the $s\text{–}t$ graph.</p>
+                </section>
+                <section>
+                    <h3 class="text-base font-bold text-white text-title mb-1.5 border-l-4 border-red-500 pl-2">3. Acceleration–Time ($a\text{–}t$) Graph &amp; Motion under Gravity</h3>
+                    <p>For uniform acceleration $a$, the area under the $a\text{–}t$ graph gives the change in velocity $\Delta v = v - u = a t$, and the kinematics equations hold:</p>
+                    <p class="my-1.5 text-center">$$v = u + at \qquad , \qquad s = ut + \frac{1}{2}at^2$$</p>
+                    <p>In free fall (neglecting air resistance), acceleration has constant magnitude $g = 9.81\text{ m/s}^2$ directed downwards ($a = -9.81\text{ m/s}^2$ if upwards is positive, or $+9.81\text{ m/s}^2$ if downwards is positive). During a <strong>rebound</strong>, each flight segment has the same gradient $\mp g$ on the $v\text{–}t$ graph, while the speed immediately after impact is reduced by the coefficient of restitution $v_{\text{after}} = e\,v_{\text{before}}$.</p>
+                </section>
+            </div>
+            <div class="modal-foot p-4 border-t border-slate-700 flex justify-end">
+                <button type="button" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg text-sm font-semibold" data-close-modal="modal-principle">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Quiz -->
+    <div id="modal-quiz" class="modal-panel fixed inset-0 z-50 hidden opacity-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="quiz-title">
+        <div data-modal-panel class="modal-box bg-slate-800 border border-slate-600 rounded-2xl max-w-2xl w-full shadow-2xl flex flex-col max-h-[88vh] scale-95">
+            <div class="modal-head p-4 border-b border-slate-700 flex justify-between items-center gap-2 flex-wrap bg-slate-900/50 rounded-t-2xl">
+                <h2 id="quiz-title" class="text-lg font-bold text-violet-300 val-purple">Class Quiz</h2>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="btn-quiz-answers" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-indigo-600 text-white hover:bg-indigo-500 transition">Show answers</button>
+                    <button type="button" class="text-slate-400 hover:text-white text-2xl leading-none" data-close-modal="modal-quiz" aria-label="Close">&times;</button>
+                </div>
+            </div>
+            <div id="quiz-body" class="p-6 overflow-y-auto text-sm"></div>
+            <div class="modal-foot p-4 border-t border-slate-700 flex justify-end">
+                <button type="button" class="bg-blue-600 hover:bg-blue-500 text-white px-5 py-2 rounded-lg text-sm font-semibold" data-close-modal="modal-quiz">Close</button>
+            </div>
+        </div>
+    </div>
+
+<script>
+    // --- Physical Constants ---
+    const TRACK_LIMIT = 97.9;   // m (horizontal car modes 0-4)
+    const GRAVITY_LIMIT = 125;  // m (vertical cliff drop in 202_Motion under gravity)
+    const G = 9.81;             // m/s^2
+    const MAX_TIME = 10.0;      // s
+
+    // --- Motion Configurations ---
+    const MOTION_CONFIG = [
+        {
+            id: 0, mode: 'car',
+            name: 'At constant velocity',
+            minU: -20, maxU: 20, step: 1, skipZero: false, defaultU: 10,
+            hint: 'Uniform motion: a = 0 m/s², v = u, s = ut (or stays at rest if u = 0).'
+        },
+        {
+            id: 1, mode: 'car',
+            name: 'Slowing down uniformly to rest',
+            minU: -20, maxU: 20, step: 5, skipZero: true, defaultU: 10,
+            hint: 'Uniform deceleration of magnitude 3 m/s² opposite to u until v = 0.'
+        },
+        {
+            id: 2, mode: 'car',
+            name: 'Speeding up uniformly',
+            minU: -20, maxU: 20, step: 1, skipZero: false, defaultU: 10,
+            hint: 'Uniform acceleration of magnitude 2 m/s² in the direction of motion.'
+        },
+        {
+            id: 3, mode: 'car',
+            name: 'Speeding up then slowing down',
+            minU: -20, maxU: 20, step: 1, skipZero: false, defaultU: 10,
+            hint: 'Accelerates at ±2 m/s² for 0–3 s, then decelerates at ∓2 m/s² after 3 s.'
+        },
+        {
+            id: 4, mode: 'car',
+            name: 'Slowing down to rest then speeding up in the opposite direction',
+            minU: -20, maxU: 20, step: 5, skipZero: true, defaultU: 10,
+            hint: 'Constant acceleration of ∓3 m/s²: slows to rest, reverses, and returns to origin.'
+        },
+        {
+            id: 5, mode: 'gravity',
+            name: 'Motion of ball projected upwards',
+            minU: 1, maxU: 30, step: 1, skipZero: true, defaultU: 15,
+            hint: 'Projected vertically upwards under gravity (g = 9.81 m/s²); falls down to 125 m below launch point.'
+        },
+        {
+            id: 6, mode: 'gravity',
+            name: 'Motion of ball released from rest',
+            minU: 0, maxU: 0, step: 1, skipZero: false, defaultU: 0,
+            hint: 'Released from rest (u = 0 m/s) under gravity (g = 9.81 m/s²); falls 125 m to the ground.'
+        },
+        {
+            id: 7, mode: 'gravity',
+            name: 'Motion of ball projected downwards',
+            minU: 1, maxU: 30, step: 1, skipZero: true, defaultU: 10,
+            hint: 'Projected vertically downwards under gravity (g = 9.81 m/s²); falls 125 m to the ground.'
+        },
+        {
+            id: 8, mode: 'rebound',
+            name: 'Motion of ball bouncing with rebounds',
+            minU: 10, maxU: 40, step: 5, skipZero: false, defaultU: 20,
+            hint: 'Released from rest above the floor and bounces repeatedly under gravity (g = 9.81 m/s²).'
+        }
+    ];
+
+    // --- Application State ---
+    let state = {
+        theme: 'dark',
+        motionType: 0,
+        u: 10,             // Initial velocity (m/s) for 0..7, or Drop Height H (m) for 8
+        gravityDir: 1,     // 1 = Upwards positive, -1 = Downwards positive
+        restitution: 0.75, // Coefficient of restitution e for mode 8
+        t: 0,
+        s: 0,
+        v: 10,
+        a: 0,
+        bounces: 0,
+        isPlaying: false,
+        hasStarted: false,
+        isFinished: false,
+        speedScale: 1.0,
+        samples: [],       // Current run: { t, s, v, a }
+        impacts: [],       // Bounce impact timestamps for mode 8
+        dots: [],          // Stroboscopic dots every 0.5 s: { t, s, v }
+        lastDotTime: -1,
+        pastRuns: [],      // Saved runs when "Keep Previous Traces" is enabled
+        inspectData: null  // Clicked/scrubbed point: { t, s, v, a }
+    };
+
+    let animId = null;
+    let lastTimestamp = 0;
+
+    // Canvases
+    const carCanvas = document.getElementById('carCanvas');
+    const carCtx = carCanvas.getContext('2d');
+    const chartST = document.getElementById('chartST');
+    const ctxST = chartST.getContext('2d');
+    const chartVT = document.getElementById('chartVT');
+    const ctxVT = chartVT.getContext('2d');
+    const chartAT = document.getElementById('chartAT');
+    const ctxAT = chartAT.getContext('2d');
+
+    function isGravityMode(type = state.motionType) {
+        return type >= 5;
+    }
+
+    function isReboundMode(type = state.motionType) {
+        return type === 8;
+    }
+
+    // Precompute exact bounce schedule for mode 8 (analytical piecewise kinematics)
+    function getReboundSchedule(H, e) {
+        const impacts = [];
+        const tFall = Math.sqrt((2 * H) / G);
+        let tCur = tFall;
+        let vImpact = G * tFall;
+        let vUp = vImpact * e;
+
+        while (tCur <= MAX_TIME + 1e-6 && impacts.length < 30) {
+            impacts.push({ t: tCur, vPreUp: -vImpact, vPostUp: vUp });
+            if (vUp < 0.25) break;
+            const flight = (2 * vUp) / G;
+            tCur += flight;
+            vImpact = vUp;
+            vUp = vImpact * e;
+        }
+        return impacts;
+    }
+
+    // --- Physics Engine ---
+    function evaluateMotion(type, param, t, gravDir = state.gravityDir, e = state.restitution) {
+        let s = 0, v = param, a = 0, ended = false, bounces = 0;
+
+        if (type === 0) {
+            a = 0;
+            v = param;
+            s = param * t;
+            if (param === 0) {
+                if (t >= MAX_TIME) { t = MAX_TIME; ended = true; }
+            } else {
+                if (s >= TRACK_LIMIT) { s = TRACK_LIMIT; t = TRACK_LIMIT / param; ended = true; }
+                else if (s <= -TRACK_LIMIT) { s = -TRACK_LIMIT; t = -TRACK_LIMIT / param; ended = true; }
+                else if (t >= MAX_TIME) { t = MAX_TIME; s = param * t; ended = true; }
+            }
+        } else if (type === 1) {
+            if (param > 0) {
+                a = -3;
+                v = param - 3 * t;
+                s = param * t - 1.5 * t * t;
+                if (v <= 0) {
+                    t = param / 3; v = 0; s = param * t - 1.5 * t * t; ended = true;
+                }
+            } else {
+                a = 3;
+                v = param + 3 * t;
+                s = param * t + 1.5 * t * t;
+                if (v >= 0) {
+                    t = -param / 3; v = 0; s = param * t + 1.5 * t * t; ended = true;
+                }
+            }
+        } else if (type === 2) {
+            if (param >= 0) {
+                a = 2; v = param + 2 * t; s = param * t + t * t;
+            } else {
+                a = -2; v = param - 2 * t; s = param * t - t * t;
+            }
+            if (s >= TRACK_LIMIT) {
+                const tEnd = (-param + Math.sqrt(param * param + 4 * TRACK_LIMIT)) / 2;
+                t = tEnd; s = TRACK_LIMIT; v = param + 2 * t; ended = true;
+            } else if (s <= -TRACK_LIMIT) {
+                const tEnd = (param + Math.sqrt(param * param + 4 * TRACK_LIMIT)) / 2;
+                t = tEnd; s = -TRACK_LIMIT; v = param - 2 * t; ended = true;
+            } else if (t >= MAX_TIME) {
+                t = MAX_TIME;
+                if (param >= 0) { v = param + 2 * t; s = param * t + t * t; }
+                else { v = param - 2 * t; s = param * t - t * t; }
+                ended = true;
+            }
+        } else if (type === 3) {
+            if (param >= 0) {
+                if (t <= 3) { a = 2; v = param + 2 * t; s = param * t + t * t; }
+                else { a = -2; v = (param + 12) - 2 * t; s = (param + 12) * t - t * t - 18; }
+            } else {
+                if (t <= 3) { a = -2; v = param - 2 * t; s = param * t - t * t; }
+                else { a = 2; v = (param - 12) + 2 * t; s = (param - 12) * t + t * t + 18; }
+            }
+            if (s >= TRACK_LIMIT) { s = TRACK_LIMIT; ended = true; }
+            else if (s <= -TRACK_LIMIT) { s = -TRACK_LIMIT; ended = true; }
+            else if (t > 3 && param >= 0 && v <= 0) {
+                t = (param + 12) / 2; v = 0; s = (param + 12) * t - t * t - 18; ended = true;
+            } else if (t > 3 && param < 0 && v >= 0) {
+                t = (12 - param) / 2; v = 0; s = (param - 12) * t + t * t + 18; ended = true;
+            } else if (t >= MAX_TIME) { t = MAX_TIME; ended = true; }
+        } else if (type === 4) {
+            if (param > 0) {
+                a = -3; v = param - 3 * t; s = param * t - 1.5 * t * t;
+                if (t > 0 && s <= 0) { t = param / 1.5; s = 0; v = param - 3 * t; ended = true; }
+            } else {
+                a = 3; v = param + 3 * t; s = param * t + 1.5 * t * t;
+                if (t > 0 && s >= 0) { t = -param / 1.5; s = 0; v = param + 3 * t; ended = true; }
+            }
+            if (!ended && t >= MAX_TIME) { t = MAX_TIME; ended = true; }
+        } else if (type === 5) {
+            // Motion of ball projected upwards (exact equations from 202_Motion under gravity.exe)
+            const uSpeed = Math.abs(param);
+            const uUp = uSpeed;
+            let sUp = uUp * t - 0.5 * G * t * t;
+            if (sUp <= -GRAVITY_LIMIT) {
+                t = (uUp + Math.sqrt(uUp * uUp + 2 * G * GRAVITY_LIMIT)) / G;
+                sUp = -GRAVITY_LIMIT;
+                ended = true;
+            } else if (t >= MAX_TIME) {
+                t = MAX_TIME;
+                sUp = uUp * t - 0.5 * G * t * t;
+                ended = true;
+            }
+            const vUp = uUp - G * t;
+            s = sUp * gravDir;
+            v = vUp * gravDir;
+            a = -G * gravDir;
+        } else if (type === 6) {
+            // Motion of ball released from rest (exact equations from 202_Motion under gravity.exe)
+            let sUp = -0.5 * G * t * t;
+            if (sUp <= -GRAVITY_LIMIT) {
+                t = Math.sqrt((2 * GRAVITY_LIMIT) / G);
+                sUp = -GRAVITY_LIMIT;
+                ended = true;
+            } else if (t >= MAX_TIME) {
+                t = MAX_TIME;
+                sUp = -0.5 * G * t * t;
+                ended = true;
+            }
+            const vUp = -G * t;
+            s = sUp * gravDir;
+            v = vUp * gravDir;
+            a = -G * gravDir;
+        } else if (type === 7) {
+            // Motion of ball projected downwards (exact equations from 202_Motion under gravity.exe)
+            const uSpeed = Math.abs(param);
+            const uUp = -uSpeed;
+            let sUp = uUp * t - 0.5 * G * t * t;
+            if (sUp <= -GRAVITY_LIMIT) {
+                t = (-uSpeed + Math.sqrt(uSpeed * uSpeed + 2 * G * GRAVITY_LIMIT)) / G;
+                sUp = -GRAVITY_LIMIT;
+                ended = true;
+            } else if (t >= MAX_TIME) {
+                t = MAX_TIME;
+                sUp = uUp * t - 0.5 * G * t * t;
+                ended = true;
+            }
+            const vUp = uUp - G * t;
+            s = sUp * gravDir;
+            v = vUp * gravDir;
+            a = -G * gravDir;
+        } else if (type === 8) {
+            // Motion of ball bouncing with multiple rebounds
+            const H = Math.max(5, Math.abs(param));
+            const tClamped = Math.min(t, MAX_TIME);
+            const tFall = Math.sqrt((2 * H) / G);
+
+            if (tClamped <= tFall) {
+                const sUp = -0.5 * G * tClamped * tClamped;
+                const vUp = -G * tClamped;
+                s = sUp * gravDir;
+                v = vUp * gravDir;
+                a = -G * gravDir;
+                bounces = 0;
+                t = tClamped;
+                ended = (tClamped >= MAX_TIME);
+            } else {
+                let tSegStart = tFall;
+                let vUp0 = G * tFall * e;
+                bounces = 1;
+                let found = false;
+
+                while (bounces <= 30) {
+                    if (vUp0 < 0.25) {
+                        // Ball has settled on the floor
+                        s = -H * gravDir;
+                        v = 0;
+                        a = 0;
+                        t = tClamped;
+                        ended = true;
+                        found = true;
+                        break;
+                    }
+                    const flight = (2 * vUp0) / G;
+                    if (tClamped <= tSegStart + flight + 1e-9) {
+                        const dtSeg = tClamped - tSegStart;
+                        const yAboveFloor = Math.max(0, vUp0 * dtSeg - 0.5 * G * dtSeg * dtSeg);
+                        const sUp = yAboveFloor - H;
+                        const vUp = vUp0 - G * dtSeg;
+                        s = sUp * gravDir;
+                        v = vUp * gravDir;
+                        a = -G * gravDir;
+                        t = tClamped;
+                        ended = (tClamped >= MAX_TIME);
+                        found = true;
+                        break;
+                    }
+                    tSegStart += flight;
+                    vUp0 *= e;
+                    bounces++;
+                }
+
+                if (!found) {
+                    s = -H * gravDir;
+                    v = 0;
+                    a = 0;
+                    t = tClamped;
+                    ended = true;
+                }
+            }
+        }
+
+        return { t, s, v, a, ended, bounces };
+    }
+
+    // --- UI Controls ---
+    function configureVelocitySlider() {
+        const cfg = MOTION_CONFIG[state.motionType];
+        const slider = document.getElementById('u-slider');
+        const gravOpts = document.getElementById('gravity-options');
+        const rebRow = document.getElementById('rebound-e-row');
+        const titleEl = document.getElementById('param2-title');
+        const unitEl = document.getElementById('u-unit');
+        const tickMin = document.getElementById('u-tick-min');
+        const tickMid = document.getElementById('u-tick-mid');
+        const tickMax = document.getElementById('u-tick-max');
+
+        const isGrav = isGravityMode();
+        const isReb = isReboundMode();
+        gravOpts.classList.toggle('hidden', !isGrav);
+        rebRow.classList.toggle('hidden', !isReb);
+
+        slider.min = cfg.minU;
+        slider.max = cfg.maxU;
+        slider.step = cfg.step;
+
+        let nextU = state.u;
+        if (cfg.maxU === cfg.minU) {
+            nextU = cfg.defaultU;
+        } else {
+            nextU = Math.round(nextU / cfg.step) * cfg.step;
+            nextU = Math.max(cfg.minU, Math.min(cfg.maxU, nextU));
+            if (cfg.skipZero && nextU === 0) nextU = cfg.defaultU;
+        }
+
+        state.u = nextU;
+        slider.value = nextU;
+
+        if (!isGrav) {
+            titleEl.innerHTML = '2. Initial Velocity (<span class="math-sym">u</span>)';
+            unitEl.textContent = 'm/s';
+            document.getElementById('u-val').textContent = formatSignedInt(nextU);
+            tickMin.textContent = '−20 m/s (Left)';
+            tickMid.textContent = '0';
+            tickMax.textContent = '+20 m/s (Right)';
+        } else if (state.motionType === 6) {
+            titleEl.innerHTML = '2. Initial Speed (<span class="math-sym">u</span>)';
+            unitEl.textContent = 'm/s';
+            document.getElementById('u-val').textContent = '0';
+            tickMin.textContent = 'Released from rest (u = 0 m/s)';
+            tickMid.textContent = '';
+            tickMax.textContent = '';
+        } else if (isReb) {
+            titleEl.innerHTML = '2. Drop Height (<span class="math-sym">H</span>)';
+            unitEl.textContent = 'm';
+            document.getElementById('u-val').textContent = String(nextU);
+            tickMin.textContent = '10 m';
+            tickMid.textContent = '25 m';
+            tickMax.textContent = '40 m';
+        } else {
+            titleEl.innerHTML = '2. Initial Speed (<span class="math-sym">u</span>)';
+            unitEl.textContent = 'm/s';
+            document.getElementById('u-val').textContent = String(nextU);
+            tickMin.textContent = '1 m/s';
+            tickMid.textContent = '15 m/s';
+            tickMax.textContent = '30 m/s';
+        }
+
+        document.getElementById('motion-formula-hint').textContent = cfg.hint;
+        updateSignBadge();
+        updateSliderDisabledState();
+    }
+
+    function updateSignBadge() {
+        const badge = document.getElementById('sign-badge');
+        if (!isGravityMode()) {
+            badge.innerHTML = '← Negative (−) &nbsp;|&nbsp; Positive (+) →';
+        } else if (state.gravityDir === 1) {
+            badge.innerHTML = '↑ Positive (+) &nbsp;|&nbsp; ↓ Negative (−) &nbsp;|&nbsp; g = 9.81 m/s²';
+        } else {
+            badge.innerHTML = '↑ Negative (−) &nbsp;|&nbsp; ↓ Positive (+) &nbsp;|&nbsp; g = 9.81 m/s²';
+        }
+    }
+
+    function formatSignedInt(n) {
+        return n > 0 ? '+' + n : String(n);
+    }
+
+    function formatVal(n, decimals = 1) {
+        const cleaned = Math.abs(n) < 0.005 ? 0 : n;
+        return cleaned.toFixed(decimals);
+    }
+
+    function onMotionTypeChange() {
+        if (state.isPlaying) return;
+        const prevModeGroup = getScaleGroup(state.motionType);
+        saveCurrentRunIfNeeded();
+        state.motionType = parseInt(document.getElementById('select-motion').value, 10);
+        const newModeGroup = getScaleGroup(state.motionType);
+        // Clear incompatible past traces if switching between car, gravity-drop, and rebound scales
+        if (prevModeGroup !== newModeGroup) {
+            state.pastRuns = [];
+        }
+        const cfg = MOTION_CONFIG[state.motionType];
+        state.u = cfg.defaultU;
+        configureVelocitySlider();
+        resetCurrentRun();
+    }
+
+    function getScaleGroup(type) {
+        if (type <= 4) return 'car';
+        if (type === 8) return 'rebound';
+        return 'gravity';
+    }
+
+    function setGravityDir(dir) {
+        if (state.isPlaying || state.hasStarted) return;
+        state.gravityDir = dir;
+        document.getElementById('btn-dir-up').classList.toggle('active', dir === 1);
+        document.getElementById('btn-dir-down').classList.toggle('active', dir === -1);
+        updateSignBadge();
+        resetCurrentRun();
+    }
+
+    function onRestitutionChange() {
+        if (state.isPlaying || state.hasStarted) return;
+        state.restitution = parseFloat(document.getElementById('select-restitution').value);
+        resetCurrentRun();
+    }
+
+    function onInitVelocitySlider() {
+        if (state.isPlaying || state.motionType === 6) return;
+        const cfg = MOTION_CONFIG[state.motionType];
+        const slider = document.getElementById('u-slider');
+        let val = parseInt(slider.value, 10);
+        if (cfg.skipZero && val === 0) {
+            val = state.u > 0 ? -cfg.step : cfg.step;
+            if (val < cfg.minU) val = cfg.minU;
+            slider.value = val;
+        }
+        state.u = val;
+        document.getElementById('u-val').textContent = isGravityMode() ? String(val) : formatSignedInt(val);
+        resetCurrentRun();
+    }
+
+    function stepInitVelocity(dir) {
+        if (state.isPlaying || state.hasStarted || state.motionType === 6) return;
+        const cfg = MOTION_CONFIG[state.motionType];
+        let val = state.u + dir * cfg.step;
+        if (cfg.skipZero && val === 0) val += dir * cfg.step;
+        val = Math.max(cfg.minU, Math.min(cfg.maxU, val));
+        state.u = val;
+        document.getElementById('u-slider').value = val;
+        document.getElementById('u-val').textContent = isGravityMode() ? String(val) : formatSignedInt(val);
+        resetCurrentRun();
+    }
+
+    function onKeepTraceChange() {
+        if (!document.getElementById('chk-keep').checked) {
+            state.pastRuns = [];
+            renderAll();
+        }
+    }
+
+    function updateSliderDisabledState() {
+        const locked = state.isPlaying || state.hasStarted;
+        const paramLocked = locked || state.motionType === 6;
+        document.getElementById('select-motion').disabled = locked;
+        document.getElementById('u-slider').disabled = paramLocked;
+        document.getElementById('btn-u-down').disabled = paramLocked;
+        document.getElementById('btn-u-up').disabled = paramLocked;
+        document.getElementById('btn-dir-up').disabled = locked;
+        document.getElementById('btn-dir-down').disabled = locked;
+        document.getElementById('select-restitution').disabled = locked;
+
+        document.getElementById('select-motion').style.opacity = locked ? '0.55' : '1';
+        document.getElementById('btn-u-down').style.opacity = paramLocked ? '0.45' : '1';
+        document.getElementById('btn-u-up').style.opacity = paramLocked ? '0.45' : '1';
+        document.getElementById('btn-dir-up').style.opacity = locked ? '0.55' : '1';
+        document.getElementById('btn-dir-down').style.opacity = locked ? '0.55' : '1';
+        document.getElementById('select-restitution').style.opacity = locked ? '0.55' : '1';
+    }
+
+    function saveCurrentRunIfNeeded() {
+        if (document.getElementById('chk-keep').checked && state.samples.length > 2) {
+            state.pastRuns.push({
+                motionType: state.motionType,
+                u: state.u,
+                gravityDir: state.gravityDir,
+                restitution: state.restitution,
+                samples: state.samples.slice(),
+                impacts: state.impacts.slice()
+            });
+            if (state.pastRuns.length > 5) state.pastRuns.shift();
+        }
+    }
+
+    function resetCurrentRun() {
+        cancelAnimationFrame(animId);
+        state.isPlaying = false;
+        state.hasStarted = false;
+        state.isFinished = false;
+        state.t = 0;
+        const initP = evaluateMotion(state.motionType, state.u, 0);
+        state.s = initP.s;
+        state.v = initP.v;
+        state.a = initP.a;
+        state.bounces = 0;
+        state.samples = [{ t: 0, s: initP.s, v: initP.v, a: initP.a }];
+        state.impacts = [];
+        state.dots = [{ t: 0, s: initP.s, v: initP.v }];
+        state.lastDotTime = 0;
+        state.inspectData = null;
+
+        updateSliderDisabledState();
+        syncPlayButton();
+        updateTelemetryUI();
+        updateStatusBar(state.motionType === 0 && state.u === 0 ? 'Car will remain at rest (u = 0 m/s).' : 'Ready. Press Start to begin.');
+        renderAll();
+    }
+
+    function resetSim(clearPast = true) {
+        if (clearPast) state.pastRuns = [];
+        resetCurrentRun();
+    }
+
+    function togglePlay() {
+        if (state.isFinished) {
+            saveCurrentRunIfNeeded();
+            resetCurrentRun();
+        }
+
+        state.inspectData = null;
+        state.isPlaying = !state.isPlaying;
+
+        if (state.isPlaying) {
+            state.hasStarted = true;
+            updateSliderDisabledState();
+            lastTimestamp = performance.now();
+            updateStatusBar(getLiveMotionStatus());
+            syncPlayButton();
+            animId = requestAnimationFrame(loop);
+        } else {
+            cancelAnimationFrame(animId);
+            updateStatusBar('Motion paused.');
+            syncPlayButton();
+            renderAll();
+        }
+    }
+
+    function syncPlayButton() {
+        const btn = document.getElementById('btn-play');
+        if (state.isPlaying) {
+            btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"></rect><rect x="14" y="4" width="4" height="16"></rect></svg><span>Pause</span>`;
+            btn.className = 'flex-1 bg-amber-600 hover:bg-amber-500 text-white py-2.5 px-4 rounded-lg font-semibold text-sm transition shadow flex items-center justify-center gap-2';
+        } else if (state.isFinished) {
+            btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg><span>Replay</span>`;
+            btn.className = 'flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2.5 px-4 rounded-lg font-semibold text-sm transition shadow flex items-center justify-center gap-2';
+        } else if (state.hasStarted) {
+            btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg><span>Continue</span>`;
+            btn.className = 'flex-1 bg-green-600 hover:bg-green-500 text-white py-2.5 px-4 rounded-lg font-semibold text-sm transition shadow flex items-center justify-center gap-2';
+        } else {
+            btn.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg><span>Start</span>`;
+            btn.className = 'flex-1 bg-blue-600 hover:bg-blue-500 text-white py-2.5 px-4 rounded-lg font-semibold text-sm transition shadow flex items-center justify-center gap-2';
+        }
+    }
+
+    function getLiveMotionStatus() {
+        if (!isGravityMode()) {
+            if (state.motionType === 0 && state.u === 0) return 'Car remains at rest.';
+            if (Math.abs(state.v) < 0.15 && state.t > 0.05) return 'Car is momentarily at rest.';
+            if (state.v > 0) return 'Moving in the positive (+) direction.';
+            if (state.v < 0) return 'Moving in the negative (−) direction.';
+            return 'Car remains at rest.';
+        }
+        const vUp = state.v * state.gravityDir;
+        if (isReboundMode()) {
+            if (state.bounces > 0 && Math.abs(state.v) < 0.15 && Math.abs(state.a) < 0.1) {
+                return `Ball settled on the ground after ${state.bounces} rebounds.`;
+            }
+            const dirTxt = vUp > 0.15 ? 'rising' : (vUp < -0.15 ? 'falling' : 'at peak');
+            return `Rebounds: ${state.bounces} — Ball is ${dirTxt}.`;
+        }
+        if (Math.abs(vUp) < 0.2 && state.t > 0.05) return 'Ball reached highest point (v = 0 m/s).';
+        return vUp > 0 ? 'Ball is moving upwards.' : 'Ball is falling downwards.';
+    }
+
+    function updateStatusBar(msg) {
+        document.getElementById('status-bar').textContent = msg;
+    }
+
+    function updateTelemetryUI(override = null) {
+        const d = override || state;
+        document.getElementById('val-t').textContent = formatVal(d.t, 2);
+        document.getElementById('val-s').textContent = formatVal(d.s, 1);
+        document.getElementById('val-v').textContent = formatVal(d.v, 1);
+        document.getElementById('val-a').textContent = formatVal(d.a, 1);
+        const badge = document.getElementById('inspect-badge');
+        if (override) badge.classList.remove('hidden');
+        else badge.classList.add('hidden');
+    }
+
+    function updateGraphVisibility() {
+        const showST = document.getElementById('chk-st').checked;
+        const showVT = document.getElementById('chk-vt').checked;
+        const showAT = document.getElementById('chk-at').checked;
+
+        document.getElementById('card-st').classList.toggle('hidden', !showST);
+        document.getElementById('card-vt').classList.toggle('hidden', !showVT);
+        document.getElementById('card-at').classList.toggle('hidden', !showAT);
+
+        const count = (showST ? 1 : 0) + (showVT ? 1 : 0) + (showAT ? 1 : 0);
+        const grid = document.getElementById('graphs-grid');
+        grid.classList.remove('md:grid-cols-1', 'md:grid-cols-2', 'md:grid-cols-3');
+        if (count === 1) grid.classList.add('md:grid-cols-1');
+        else if (count === 2) grid.classList.add('md:grid-cols-2');
+        else grid.classList.add('md:grid-cols-3');
+
+        resizeAllCanvases();
+        renderAll();
+    }
+
+    function toggleTheme() {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        document.body.classList.toggle('light-mode');
+        const icon = document.getElementById('theme-icon');
+        if (state.theme === 'light') {
+            icon.innerHTML = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>';
+        } else {
+            icon.innerHTML = '<circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="19.36" x2="19.78" y2="20.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>';
+        }
+        renderAll();
+    }
+
+    // --- Main Animation Loop ---
+    function loop(now) {
+        if (!state.isPlaying) return;
+        const rawDt = (now - lastTimestamp) / 1000;
+        lastTimestamp = now;
+        if (rawDt <= 0) {
+            animId = requestAnimationFrame(loop);
+            return;
+        }
+
+        const prevT = state.t;
+        const dt = Math.min(rawDt, 0.05) * state.speedScale;
+        const targetT = prevT + dt;
+
+        // Clean step sample right at t = 3.0 s for Motion 3 (discontinuity in a-t)
+        if (state.motionType === 3 && prevT < 3.0 && targetT >= 3.0) {
+            const pBefore = evaluateMotion(3, state.u, 3.0);
+            state.samples.push({ t: 3.0, s: pBefore.s, v: pBefore.v, a: pBefore.a });
+            const pAfter = evaluateMotion(3, state.u, 3.0001);
+            state.samples.push({ t: 3.0001, s: pAfter.s, v: pAfter.v, a: pAfter.a });
+        }
+
+        // Exact pre-impact and post-impact samples for Rebound mode (mode 8)
+        if (state.motionType === 8) {
+            const schedule = getReboundSchedule(state.u, state.restitution);
+            for (const imp of schedule) {
+                if (imp.t > prevT && imp.t <= targetT) {
+                    const sGround = -state.u * state.gravityDir;
+                    const aAir = -G * state.gravityDir;
+                    state.samples.push({ t: imp.t, s: sGround, v: imp.vPreUp * state.gravityDir, a: aAir });
+                    state.samples.push({ t: imp.t + 0.0001, s: sGround, v: imp.vPostUp * state.gravityDir, a: aAir });
+                    state.impacts.push(imp.t);
+                }
+            }
+        }
+
+        // Exact stroboscopic dots at every 0.5 s interval
+        let nextDotT = state.lastDotTime + 0.5;
+        while (nextDotT <= targetT) {
+            const dp = evaluateMotion(state.motionType, state.u, nextDotT);
+            if (!dp.ended || Math.abs(dp.t - nextDotT) < 0.02) {
+                state.dots.push({ t: dp.t, s: dp.s, v: dp.v });
+            }
+            state.lastDotTime = nextDotT;
+            nextDotT += 0.5;
+        }
+
+        const res = evaluateMotion(state.motionType, state.u, targetT);
+        state.t = res.t;
+        state.s = res.s;
+        state.v = res.v;
+        state.a = res.a;
+        state.bounces = res.bounces || 0;
+        state.samples.push({ t: res.t, s: res.s, v: res.v, a: res.a });
+
+        if (res.ended) {
+            state.isPlaying = false;
+            state.isFinished = true;
+            updateSliderDisabledState();
+            syncPlayButton();
+            if (state.motionType === 0 && state.u === 0) {
+                updateStatusBar('Car remains at rest.');
+            } else if (state.motionType === 1) {
+                updateStatusBar('Car came to rest (v = 0 m/s).');
+            } else if (state.motionType === 4 && Math.abs(state.s) < 0.1) {
+                updateStatusBar('Car returned to the starting point (s = 0 m).');
+            } else if (state.motionType >= 5 && state.motionType <= 7) {
+                updateStatusBar(`Ball reached the ground (−125 m) at t = ${state.t.toFixed(2)} s.`);
+            } else if (state.motionType === 8) {
+                updateStatusBar(`Completed ${state.impacts.length} rebound${state.impacts.length === 1 ? '' : 's'} within ${state.t.toFixed(1)} s.`);
+            } else {
+                updateStatusBar('Motion completed.');
+            }
+        } else {
+            updateStatusBar(getLiveMotionStatus());
+        }
+
+        updateTelemetryUI();
+        renderAll();
+
+        if (state.isPlaying) {
+            animId = requestAnimationFrame(loop);
+        }
+    }
+
+    // --- Canvas Sizing ---
+    function sizeCanvas(canvas, ctx) {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width === 0 || rect.height === 0) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(rect.width * dpr);
+        canvas.height = Math.round(rect.height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function resizeAllCanvases() {
+        sizeCanvas(carCanvas, carCtx);
+        sizeCanvas(chartST, ctxST);
+        sizeCanvas(chartVT, ctxVT);
+        sizeCanvas(chartAT, ctxAT);
+    }
+
+    // --- Render Car & Road Track (Modes 0-4, unchanged) ---
+    function renderCarTrack() {
+        const w = carCanvas.clientWidth;
+        const h = carCanvas.clientHeight;
+        if (!w || !h) return;
+
+        const isLight = state.theme === 'light';
+        carCtx.clearRect(0, 0, w, h);
+
+        // Sky / Background gradient
+        const bgGrad = carCtx.createLinearGradient(0, 0, 0, h);
+        if (isLight) {
+            bgGrad.addColorStop(0, '#e0f2fe');
+            bgGrad.addColorStop(0.58, '#f8fafc');
+            bgGrad.addColorStop(0.58, '#e2e8f0');
+            bgGrad.addColorStop(1, '#cbd5e1');
+        } else {
+            bgGrad.addColorStop(0, '#0f172a');
+            bgGrad.addColorStop(0.58, '#1e293b');
+            bgGrad.addColorStop(0.58, '#111827');
+            bgGrad.addColorStop(1, '#090d16');
+        }
+        carCtx.fillStyle = bgGrad;
+        carCtx.fillRect(0, 0, w, h);
+
+        const padX = 46;
+        const trackW = Math.max(100, w - padX * 2);
+        const roadY = h * 0.62;
+        const roadH = 44;
+
+        const sToX = (sVal) => padX + ((sVal + 100) / 200) * trackW;
+
+        // Road surface
+        carCtx.fillStyle = isLight ? '#475569' : '#1e293b';
+        carCtx.fillRect(0, roadY - roadH / 2, w, roadH);
+
+        // Road top/bottom shoulders
+        carCtx.strokeStyle = isLight ? '#94a3b8' : '#334155';
+        carCtx.lineWidth = 2;
+        carCtx.beginPath();
+        carCtx.moveTo(0, roadY - roadH / 2);
+        carCtx.lineTo(w, roadY - roadH / 2);
+        carCtx.moveTo(0, roadY + roadH / 2);
+        carCtx.lineTo(w, roadY + roadH / 2);
+        carCtx.stroke();
+
+        // Dashed center road stripe
+        carCtx.strokeStyle = isLight ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.2)';
+        carCtx.lineWidth = 1.5;
+        carCtx.setLineDash([12, 10]);
+        carCtx.beginPath();
+        carCtx.moveTo(0, roadY);
+        carCtx.lineTo(w, roadY);
+        carCtx.stroke();
+        carCtx.setLineDash([]);
+
+        // Origin marker line at 0 m
+        const zeroX = sToX(0);
+        carCtx.strokeStyle = '#14b8a6';
+        carCtx.lineWidth = 2;
+        carCtx.setLineDash([4, 4]);
+        carCtx.beginPath();
+        carCtx.moveTo(zeroX, roadY - roadH / 2 - 22);
+        carCtx.lineTo(zeroX, roadY + roadH / 2 + 12);
+        carCtx.stroke();
+        carCtx.setLineDash([]);
+
+        // Origin flag badge
+        carCtx.fillStyle = '#0d9488';
+        carCtx.fillRect(zeroX - 18, roadY - roadH / 2 - 36, 36, 16);
+        carCtx.fillStyle = '#ffffff';
+        carCtx.font = 'bold 10px Inter, sans-serif';
+        carCtx.textAlign = 'center';
+        carCtx.fillText('0 m', zeroX, roadY - roadH / 2 - 25);
+
+        // Ruler below road (-100 m to +100 m)
+        const rulerY = roadY + roadH / 2 + 14;
+        carCtx.strokeStyle = isLight ? '#64748b' : '#475569';
+        carCtx.lineWidth = 1.5;
+        carCtx.beginPath();
+        carCtx.moveTo(sToX(-100), rulerY);
+        carCtx.lineTo(sToX(100), rulerY);
+        carCtx.stroke();
+
+        carCtx.font = '10px Inter, sans-serif';
+        carCtx.textAlign = 'center';
+        const stepLabel = w < 620 ? 40 : 20;
+        for (let m = -100; m <= 100; m += 10) {
+            const x = sToX(m);
+            const isMajor = (m % stepLabel === 0);
+            carCtx.beginPath();
+            carCtx.moveTo(x, rulerY - (isMajor ? 5 : 3));
+            carCtx.lineTo(x, rulerY + (isMajor ? 5 : 3));
+            carCtx.strokeStyle = m === 0 ? '#14b8a6' : (isLight ? '#64748b' : '#475569');
+            carCtx.stroke();
+
+            if (isMajor) {
+                carCtx.fillStyle = m === 0 ? '#14b8a6' : (isLight ? '#334155' : '#94a3b8');
+                carCtx.fillText((m > 0 ? '+' + m : m) + 'm', x, rulerY + 17);
+            }
+        }
+
+        // Stroboscopic Dots (every 0.5 s)
+        if (document.getElementById('chk-dots').checked && state.dots.length > 0) {
+            const initSign = state.u >= 0 ? 1 : -1;
+            for (let i = 0; i < state.dots.length; i++) {
+                const d = state.dots[i];
+                const dx = sToX(d.s);
+                const reversed = (d.v * initSign) < -0.01;
+                const dy = reversed ? roadY + 12 : roadY + 2;
+                carCtx.beginPath();
+                carCtx.arc(dx, dy, 3.2, 0, Math.PI * 2);
+                carCtx.fillStyle = reversed ? '#f43f5e' : '#fbbf24';
+                carCtx.fill();
+                carCtx.strokeStyle = 'rgba(0,0,0,0.45)';
+                carCtx.lineWidth = 0.8;
+                carCtx.stroke();
+            }
+        }
+
+        // Determine display state (inspected point or live car)
+        const active = state.inspectData || state;
+        const carX = sToX(active.s);
+        const carY = roadY - 12;
+
+        // Draw live car
+        const facingDir = active.v > 0.05 ? 1 : (active.v < -0.05 ? -1 : (state.u >= 0 ? 1 : -1));
+        drawCarSprite(carCtx, carX, carY, facingDir, active.v, active.a, !!state.inspectData);
+
+        // Draw velocity (blue) & acceleration (red) vectors above car
+        const vecY = carY - 26;
+        if (Math.abs(active.v) > 0.2) {
+            const vLen = Math.max(-90, Math.min(90, active.v * 2.4));
+            drawTrackArrow(carCtx, carX, vecY, vLen, '#60a5fa', 'v = ' + formatVal(active.v, 1));
+        }
+        if (Math.abs(active.a) > 0.05) {
+            const aLen = active.a * 14;
+            drawTrackArrow(carCtx, carX, vecY - 16, aLen, '#f87171', 'a = ' + formatVal(active.a, 1));
+        }
+    }
+
+    // --- Render Vertical Gravity Ball & Multiflash View (Modes 5-8) ---
+    function renderGravityStage() {
+        const w = carCanvas.clientWidth;
+        const h = carCanvas.clientHeight;
+        if (!w || !h) return;
+
+        const isLight = state.theme === 'light';
+        const isReb = isReboundMode();
+        carCtx.clearRect(0, 0, w, h);
+
+        // Sky background
+        const bgGrad = carCtx.createLinearGradient(0, 0, 0, h);
+        if (isLight) {
+            bgGrad.addColorStop(0, '#dbeafe');
+            bgGrad.addColorStop(0.84, '#f8fafc');
+            bgGrad.addColorStop(0.84, '#cbd5e1');
+            bgGrad.addColorStop(1, '#94a3b8');
+        } else {
+            bgGrad.addColorStop(0, '#0b1324');
+            bgGrad.addColorStop(0.84, '#1e293b');
+            bgGrad.addColorStop(0.84, '#0f172a');
+            bgGrad.addColorStop(1, '#090d16');
+        }
+        carCtx.fillStyle = bgGrad;
+        carCtx.fillRect(0, 0, w, h);
+
+        const padTop = 36;
+        const padBottom = 22;
+        const groundY = h - padBottom;
+        const usableH = Math.max(60, groundY - padTop);
+
+        // Physical vertical range in "upwards from launch" coordinates (sUp)
+        const sUpMin = isReb ? -state.u : -GRAVITY_LIMIT;
+        const sUpMax = isReb ? Math.max(4, state.u * 0.12) : (state.motionType === 5 ? 50 : 12);
+        const sUpToY = (sUp) => padTop + ((sUpMax - sUp) / (sUpMax - sUpMin)) * usableH;
+
+        const zeroY = sUpToY(0);
+        const dividerX = Math.min(260, Math.max(165, w * 0.30));
+        const shaftX = dividerX * 0.56;
+
+        // Ground surface across entire width
+        carCtx.fillStyle = isLight ? '#64748b' : '#334155';
+        carCtx.fillRect(0, groundY, w, padBottom);
+        carCtx.strokeStyle = isLight ? '#334155' : '#64748b';
+        carCtx.lineWidth = 2;
+        carCtx.beginPath();
+        carCtx.moveTo(0, groundY);
+        carCtx.lineTo(w, groundY);
+        carCtx.stroke();
+
+        // Tower / cliff block on left of ball shaft from 0 m down to ground
+        const towerW = Math.max(30, shaftX - 38);
+        carCtx.fillStyle = isLight ? '#94a3b8' : '#334155';
+        carCtx.fillRect(0, zeroY, towerW, groundY - zeroY);
+        carCtx.strokeStyle = isLight ? '#64748b' : '#475569';
+        carCtx.lineWidth = 1.5;
+        carCtx.strokeRect(0, zeroY, towerW, groundY - zeroY);
+
+        // Subtle platform ledge at 0 m
+        carCtx.fillStyle = '#0d9488';
+        carCtx.fillRect(towerW - 4, zeroY - 2, 16, 5);
+
+        // Horizontal dashed reference line at 0 m (Launch / Release level)
+        carCtx.strokeStyle = 'rgba(20, 184, 166, 0.7)';
+        carCtx.lineWidth = 1.4;
+        carCtx.setLineDash([4, 4]);
+        carCtx.beginPath();
+        carCtx.moveTo(towerW, zeroY);
+        carCtx.lineTo(w - 16, zeroY);
+        carCtx.stroke();
+        carCtx.setLineDash([]);
+
+        // Vertical displacement ruler next to shaft
+        const rulerX = shaftX - 28;
+        carCtx.strokeStyle = isLight ? '#64748b' : '#475569';
+        carCtx.lineWidth = 1.2;
+        carCtx.beginPath();
+        carCtx.moveTo(rulerX, padTop);
+        carCtx.lineTo(rulerX, groundY);
+        carCtx.stroke();
+
+        const tickStep = isReb ? (state.u <= 20 ? 5 : 10) : 25;
+        carCtx.font = '9.5px Inter, sans-serif';
+        carCtx.textAlign = 'right';
+        for (let val = Math.ceil(sUpMin / tickStep) * tickStep; val <= sUpMax; val += tickStep) {
+            const py = sUpToY(val);
+            if (py < padTop - 4 || py > groundY + 2) continue;
+            carCtx.beginPath();
+            carCtx.moveTo(rulerX - 4, py);
+            carCtx.lineTo(rulerX + 4, py);
+            carCtx.strokeStyle = val === 0 ? '#14b8a6' : (isLight ? '#64748b' : '#475569');
+            carCtx.stroke();
+
+            const signedDisp = val * state.gravityDir;
+            const lbl = signedDisp > 0 ? '+' + signedDisp + 'm' : signedDisp + 'm';
+            carCtx.fillStyle = val === 0 ? '#14b8a6' : (isLight ? '#334155' : '#94a3b8');
+            carCtx.fillText(lbl, rulerX - 6, py + 3);
+        }
+
+        // Ground label
+        carCtx.fillStyle = isLight ? '#f8fafc' : '#cbd5e1';
+        carCtx.font = 'bold 10px Inter, sans-serif';
+        carCtx.textAlign = 'left';
+        const groundDisp = sUpMin * state.gravityDir;
+        carCtx.fillText(`Ground (${groundDisp > 0 ? '+' : ''}${groundDisp} m)`, 8, groundY + 14);
+
+        // Active ball state
+        const active = state.inspectData || state;
+        const activeSUp = active.s * state.gravityDir;
+        const activeVUp = active.v * state.gravityDir;
+        const activeAUp = active.a * state.gravityDir;
+        const ballR = 9;
+        const ballY = Math.min(groundY - ballR, sUpToY(activeSUp));
+
+        // Vertical stroboscopic dots along the shaft
+        const showDots = document.getElementById('chk-dots').checked;
+        if (showDots && state.dots.length > 0) {
+            for (const d of state.dots) {
+                const dy = Math.min(groundY - 4, sUpToY(d.s * state.gravityDir));
+                carCtx.beginPath();
+                carCtx.arc(shaftX, dy, 2.8, 0, Math.PI * 2);
+                carCtx.fillStyle = 'rgba(251, 191, 36, 0.7)';
+                carCtx.fill();
+            }
+        }
+
+        // Draw live ball on vertical shaft
+        drawBallSprite(carCtx, shaftX, ballY, ballR, !!state.inspectData);
+
+        // Draw vertical velocity (blue) & acceleration (red) vectors beside the ball
+        if (Math.abs(activeVUp) > 0.2) {
+            const vPix = Math.max(-52, Math.min(52, -activeVUp * 1.15)); // negative canvas y is up
+            drawVerticalArrow(carCtx, shaftX + 20, ballY, vPix, '#60a5fa', 'v=' + formatVal(active.v, 1));
+        }
+        if (Math.abs(activeAUp) > 0.1) {
+            const aPix = -activeAUp * 2.5;
+            drawVerticalArrow(carCtx, shaftX + 66, ballY, aPix, '#f87171', 'a=' + formatVal(active.a, 1));
+        }
+
+        // Right Panel inside top canvas: Time-Expanded Multiflash View
+        if (w > 340) {
+            const mfLeft = dividerX + 18;
+            const mfRight = w - 22;
+            const mfW = Math.max(80, mfRight - mfLeft);
+
+            // Subtle divider line
+            carCtx.strokeStyle = isLight ? 'rgba(15,23,42,0.12)' : 'rgba(255,255,255,0.1)';
+            carCtx.lineWidth = 1;
+            carCtx.beginPath();
+            carCtx.moveTo(dividerX, padTop - 6);
+            carCtx.lineTo(dividerX, groundY);
+            carCtx.stroke();
+
+            // Multiflash title
+            carCtx.fillStyle = isLight ? '#475569' : '#94a3b8';
+            carCtx.font = '600 10px Inter, sans-serif';
+            carCtx.textAlign = 'left';
+            carCtx.fillText('Multiflash Path View (position vs time)', mfLeft, padTop - 10);
+
+            const tToMfX = (tVal) => mfLeft + (tVal / MAX_TIME) * mfW;
+
+            // Faint trajectory curve in multiflash view
+            if (state.samples.length > 1) {
+                carCtx.strokeStyle = isLight ? 'rgba(234, 88, 12, 0.45)' : 'rgba(251, 146, 60, 0.5)';
+                carCtx.lineWidth = 1.8;
+                carCtx.setLineDash([4, 4]);
+                carCtx.beginPath();
+                carCtx.moveTo(tToMfX(state.samples[0].t), Math.min(groundY - 4, sUpToY(state.samples[0].s * state.gravityDir)));
+                for (let i = 1; i < state.samples.length; i++) {
+                    const pt = state.samples[i];
+                    carCtx.lineTo(tToMfX(pt.t), Math.min(groundY - 4, sUpToY(pt.s * state.gravityDir)));
+                }
+                carCtx.stroke();
+                carCtx.setLineDash([]);
+            }
+
+            // Multiflash 0.5 s ball snapshots
+            if (showDots && state.dots.length > 0) {
+                for (let i = 0; i < state.dots.length; i++) {
+                    const d = state.dots[i];
+                    const dx = tToMfX(d.t);
+                    const dy = Math.min(groundY - 5, sUpToY(d.s * state.gravityDir));
+                    const goingUp = (d.v * state.gravityDir) > 0.05;
+                    carCtx.beginPath();
+                    carCtx.arc(dx, dy, 4.2, 0, Math.PI * 2);
+                    carCtx.fillStyle = goingUp ? '#38bdf8' : '#fbbf24';
+                    carCtx.fill();
+                    carCtx.strokeStyle = 'rgba(0,0,0,0.45)';
+                    carCtx.lineWidth = 0.8;
+                    carCtx.stroke();
+                }
+            }
+
+            // Active ball marker on multiflash view
+            const mfBallX = tToMfX(active.t);
+            const mfBallY = Math.min(groundY - 6, sUpToY(activeSUp));
+            drawBallSprite(carCtx, mfBallX, mfBallY, 6, !!state.inspectData);
+        }
+    }
+
+    function drawBallSprite(ctx, x, y, r, isInspecting) {
+        ctx.save();
+        if (isInspecting) {
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(x, y, r + 5, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+        const grad = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.15, x, y, r);
+        grad.addColorStop(0, '#fed7aa');
+        grad.addColorStop(0.45, '#f97316');
+        grad.addColorStop(1, '#9a3412');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    function drawVerticalArrow(ctx, x, y, dy, color, label) {
+        if (Math.abs(dy) < 5) return;
+        const endY = y + dy;
+        const sign = dy > 0 ? 1 : -1;
+        const head = 5.5;
+
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(x, endY);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(x, endY);
+        ctx.lineTo(x - 3.5, endY - sign * head);
+        ctx.lineTo(x + 3.5, endY - sign * head);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.font = 'bold 9.5px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(label, x + 4, (y + endY) * 0.5 + 3);
+    }
+
+    function drawCarSprite(ctx, x, y, dir, v, a, isInspecting) {
+        ctx.save();
+        ctx.translate(x, y);
+
+        if (isInspecting) {
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 2, 26, 0, Math.PI * 2);
+            ctx.stroke();
+        }
+
+        ctx.scale(dir, 1);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
+        ctx.beginPath();
+        ctx.ellipse(0, 12, 20, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#3b82f6';
+        ctx.beginPath();
+        ctx.roundRect(-20, -4, 40, 13, 4);
+        ctx.fill();
+
+        ctx.fillStyle = '#60a5fa';
+        ctx.beginPath();
+        ctx.moveTo(-12, -4);
+        ctx.lineTo(-7, -14);
+        ctx.lineTo(7, -14);
+        ctx.lineTo(13, -4);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#e0f2fe';
+        ctx.beginPath();
+        ctx.moveTo(-9, -5);
+        ctx.lineTo(-5.5, -12);
+        ctx.lineTo(5.5, -12);
+        ctx.lineTo(10, -5);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(18, -1, 3, 4);
+
+        const braking = (v * a) < -0.1;
+        ctx.fillStyle = braking ? '#ef4444' : '#991b1b';
+        ctx.fillRect(-21, -1, 3, 4);
+
+        for (const wx of [-12, 12]) {
+            ctx.fillStyle = '#0f172a';
+            ctx.beginPath();
+            ctx.arc(wx, 9, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = '#cbd5e1';
+            ctx.beginPath();
+            ctx.arc(wx, 9, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        ctx.restore();
+    }
+
+    function drawTrackArrow(ctx, x, y, dx, color, label) {
+        if (Math.abs(dx) < 4) return;
+        const endX = x + dx;
+        const head = 6;
+        const sign = dx > 0 ? 1 : -1;
+
+        ctx.strokeStyle = color;
+        ctx.fillStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(endX, y);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(endX, y);
+        ctx.lineTo(endX - sign * head, y - 4);
+        ctx.lineTo(endX - sign * head, y + 4);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.textAlign = sign > 0 ? 'left' : 'right';
+        ctx.fillText(label, endX + sign * 5, y + 3.5);
+    }
+
+    // --- Graph Plotting Helper ---
+    const GRAPH_PAD = { left: 44, right: 16, top: 18, bottom: 28 };
+
+    function getGraphBounds(canvas) {
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        return {
+            w, h,
+            plotX: GRAPH_PAD.left,
+            plotY: GRAPH_PAD.top,
+            plotW: Math.max(20, w - GRAPH_PAD.left - GRAPH_PAD.right),
+            plotH: Math.max(20, h - GRAPH_PAD.top - GRAPH_PAD.bottom)
+        };
+    }
+
+    function drawMotionGraph(canvas, ctx, config) {
+        const b = getGraphBounds(canvas);
+        if (!b.w || !b.h) return;
+
+        const isLight = state.theme === 'light';
+        ctx.clearRect(0, 0, b.w, b.h);
+
+        ctx.fillStyle = isLight ? '#f8fafc' : '#0b1220';
+        ctx.fillRect(0, 0, b.w, b.h);
+
+        const tMax = MAX_TIME;
+        const { yMin, yMax, yStep, yUnit, key, lineColor, shadeArea, showTangent, showImpactSpikes } = config;
+
+        const tToX = (t) => b.plotX + (t / tMax) * b.plotW;
+        const yToY = (val) => b.plotY + ((yMax - val) / (yMax - yMin)) * b.plotH;
+        const zeroY = yToY(0);
+
+        // Gridlines (Vertical every 1s, labeled every 2s)
+        ctx.lineWidth = 1;
+        ctx.font = '10px Inter, sans-serif';
+        for (let t = 0; t <= tMax; t += 1) {
+            const x = tToX(t);
+            ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.06)';
+            ctx.beginPath();
+            ctx.moveTo(x, b.plotY);
+            ctx.lineTo(x, b.plotY + b.plotH);
+            ctx.stroke();
+
+            if (t % 2 === 0) {
+                ctx.fillStyle = isLight ? '#64748b' : '#94a3b8';
+                ctx.textAlign = 'center';
+                ctx.fillText(t + 's', x, b.plotY + b.plotH + 15);
+            }
+        }
+
+        // Gridlines (Horizontal)
+        for (let y = yMin; y <= yMax + 1e-6; y += yStep) {
+            const py = yToY(y);
+            const isZero = Math.abs(y) < 1e-6;
+            ctx.strokeStyle = isZero
+                ? (isLight ? '#475569' : '#64748b')
+                : (isLight ? 'rgba(15,23,42,0.06)' : 'rgba(255,255,255,0.06)');
+            ctx.lineWidth = isZero ? 1.5 : 1;
+            ctx.beginPath();
+            ctx.moveTo(b.plotX, py);
+            ctx.lineTo(b.plotX + b.plotW, py);
+            ctx.stroke();
+
+            ctx.fillStyle = isLight ? '#475569' : '#94a3b8';
+            ctx.textAlign = 'right';
+            ctx.fillText(Math.round(y), b.plotX - 6, py + 3.5);
+        }
+
+        // Y-axis line
+        ctx.strokeStyle = isLight ? '#475569' : '#64748b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(b.plotX, b.plotY);
+        ctx.lineTo(b.plotX, b.plotY + b.plotH);
+        ctx.stroke();
+
+        // Axis unit label
+        ctx.fillStyle = isLight ? '#334155' : '#cbd5e1';
+        ctx.font = 'bold 10px Inter, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(yUnit, b.plotX + 4, b.plotY + 10);
+
+        // Clip plotting region
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(b.plotX, b.plotY, b.plotW, b.plotH);
+        ctx.clip();
+
+        // Previous comparison runs (dashed ghost curves)
+        const pastPalette = isLight
+            ? ['rgba(100,116,139,0.45)', 'rgba(234,88,12,0.45)', 'rgba(147,51,234,0.45)', 'rgba(13,148,136,0.45)', 'rgba(219,39,119,0.45)']
+            : ['rgba(148,163,184,0.4)', 'rgba(251,146,60,0.45)', 'rgba(192,132,252,0.45)', 'rgba(45,212,191,0.45)', 'rgba(244,114,182,0.45)'];
+
+        for (let r = 0; r < state.pastRuns.length; r++) {
+            const pts = state.pastRuns[r].samples;
+            if (pts.length < 2) continue;
+            ctx.strokeStyle = pastPalette[r % pastPalette.length];
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([4, 4]);
+            ctx.beginPath();
+            ctx.moveTo(tToX(pts[0].t), yToY(pts[0][key]));
+            for (let i = 1; i < pts.length; i++) {
+                ctx.lineTo(tToX(pts[i].t), yToY(pts[i][key]));
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // Shaded signed area under v-t graph (when enabled)
+        if (shadeArea && state.samples.length > 1) {
+            const maxT = state.inspectData ? state.inspectData.t : state.t;
+            for (let i = 1; i < state.samples.length; i++) {
+                const p0 = state.samples[i - 1];
+                const p1 = state.samples[i];
+                if (p0.t > maxT) break;
+                // Skip instantaneous rebound jump segments
+                if (Math.abs(p1.t - p0.t) < 0.0005) continue;
+                const t1 = Math.min(p1.t, maxT);
+                const frac = p1.t > p0.t ? (t1 - p0.t) / (p1.t - p0.t) : 1;
+                const v1 = p0.v + frac * (p1.v - p0.v);
+
+                const avgV = (p0.v + v1) * 0.5;
+                ctx.fillStyle = avgV >= 0
+                    ? (isLight ? 'rgba(59, 130, 246, 0.22)' : 'rgba(96, 165, 250, 0.22)')
+                    : (isLight ? 'rgba(239, 68, 68, 0.22)' : 'rgba(248, 113, 113, 0.24)');
+
+                ctx.beginPath();
+                ctx.moveTo(tToX(p0.t), zeroY);
+                ctx.lineTo(tToX(p0.t), yToY(p0.v));
+                ctx.lineTo(tToX(t1), yToY(v1));
+                ctx.lineTo(tToX(t1), zeroY);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        // Active plotted curve
+        if (state.samples.length > 1) {
+            ctx.strokeStyle = lineColor;
+            ctx.lineWidth = 2.5;
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(tToX(state.samples[0].t), yToY(state.samples[0][key]));
+            for (let i = 1; i < state.samples.length; i++) {
+                ctx.lineTo(tToX(state.samples[i].t), yToY(state.samples[i][key]));
+            }
+            ctx.stroke();
+        }
+
+        // Brief impact impulse spikes on a-t graph during rebounds
+        if (showImpactSpikes && state.impacts.length > 0) {
+            const spikeDir = state.gravityDir; // Upwards impulse is + if upwards+, - if downwards+
+            const baseY = yToY(-G * state.gravityDir);
+            const tipY = spikeDir === 1 ? (b.plotY + 6) : (b.plotY + b.plotH - 6);
+            ctx.strokeStyle = '#f59e0b';
+            ctx.fillStyle = '#f59e0b';
+            ctx.lineWidth = 2;
+            for (const tImp of state.impacts) {
+                const ix = tToX(tImp);
+                ctx.beginPath();
+                ctx.moveTo(ix, baseY);
+                ctx.lineTo(ix, tipY);
+                ctx.stroke();
+
+                // Small arrowhead indicating large brief contact acceleration
+                const aDir = spikeDir === 1 ? -1 : 1;
+                ctx.beginPath();
+                ctx.moveTo(ix, tipY);
+                ctx.lineTo(ix - 3.5, tipY - aDir * 6);
+                ctx.lineTo(ix + 3.5, tipY - aDir * 6);
+                ctx.closePath();
+                ctx.fill();
+            }
+        }
+
+        // Current head dot
+        const cur = state.samples[state.samples.length - 1];
+        if (cur) {
+            const cx = tToX(cur.t);
+            const cy = yToY(cur[key]);
+            ctx.fillStyle = lineColor;
+            ctx.beginPath();
+            ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // Inspected point crosshair + tangent on s-t
+        if (state.inspectData) {
+            const ins = state.inspectData;
+            const ix = tToX(ins.t);
+            const iy = yToY(ins[key]);
+
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.75)';
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(ix, b.plotY);
+            ctx.lineTo(ix, b.plotY + b.plotH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            if (showTangent) {
+                const dtSpan = 1.0;
+                const x1 = tToX(ins.t - dtSpan);
+                const y1 = yToY(ins.s - ins.v * dtSpan);
+                const x2 = tToX(ins.t + dtSpan);
+                const y2 = yToY(ins.s + ins.v * dtSpan);
+                ctx.strokeStyle = '#f59e0b';
+                ctx.lineWidth = 1.8;
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+            }
+
+            ctx.fillStyle = '#fbbf24';
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.arc(ix, iy, 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+        }
+
+        ctx.restore();
+    }
+
+    function renderAll() {
+        if (isGravityMode()) renderGravityStage();
+        else renderCarTrack();
+
+        const isLight = state.theme === 'light';
+        const showArea = document.getElementById('chk-area').checked;
+
+        let stCfg, vtCfg, atCfg;
+        if (!isGravityMode()) {
+            stCfg = { yMin: -100, yMax: 100, yStep: 50 };
+            vtCfg = { yMin: -40, yMax: 40, yStep: 20 };
+            atCfg = { yMin: -4, yMax: 4, yStep: 2 };
+        } else if (isReboundMode()) {
+            stCfg = { yMin: -50, yMax: 50, yStep: 25 };
+            vtCfg = { yMin: -30, yMax: 30, yStep: 10 };
+            atCfg = { yMin: -15, yMax: 15, yStep: 5 };
+        } else {
+            stCfg = { yMin: -150, yMax: 150, yStep: 50 };
+            vtCfg = { yMin: -60, yMax: 60, yStep: 20 };
+            atCfg = { yMin: -15, yMax: 15, yStep: 5 };
+        }
+
+        if (document.getElementById('chk-st').checked) {
+            drawMotionGraph(chartST, ctxST, {
+                ...stCfg, yUnit: 's (m)',
+                key: 's', lineColor: isLight ? '#16a34a' : '#4ade80',
+                shadeArea: false, showTangent: true, showImpactSpikes: false
+            });
+        }
+        if (document.getElementById('chk-vt').checked) {
+            drawMotionGraph(chartVT, ctxVT, {
+                ...vtCfg, yUnit: 'v (m/s)',
+                key: 'v', lineColor: isLight ? '#2563eb' : '#60a5fa',
+                shadeArea: showArea, showTangent: false, showImpactSpikes: false
+            });
+        }
+        if (document.getElementById('chk-at').checked) {
+            drawMotionGraph(chartAT, ctxAT, {
+                ...atCfg, yUnit: 'a (m/s²)',
+                key: 'a', lineColor: isLight ? '#dc2626' : '#f87171',
+                shadeArea: false, showTangent: false, showImpactSpikes: isReboundMode()
+            });
+        }
+    }
+
+    // --- Interactive Graph Scrub / Inspection ---
+    function inspectAtCanvasEvent(canvas, evt) {
+        if (state.samples.length < 2) return;
+        const rect = canvas.getBoundingClientRect();
+        const mx = evt.clientX - rect.left;
+        const b = getGraphBounds(canvas);
+        const relX = (mx - b.plotX) / b.plotW;
+        if (relX < -0.02 || relX > 1.02) {
+            state.inspectData = null;
+            updateTelemetryUI();
+            renderAll();
+            return;
+        }
+        const clickedT = Math.max(0, Math.min(state.t, relX * MAX_TIME));
+        const p = evaluateMotion(state.motionType, state.u, clickedT);
+        state.inspectData = { t: p.t, s: p.s, v: p.v, a: p.a };
+        updateTelemetryUI(state.inspectData);
+        updateStatusBar(`Inspecting at t = ${p.t.toFixed(2)} s (click Reset or Start to clear).`);
+        renderAll();
+    }
+
+    function bindGraphInspection(canvas) {
+        let scrubbing = false;
+        canvas.addEventListener('pointerdown', (e) => {
+            if (state.isPlaying || state.samples.length < 2) return;
+            scrubbing = true;
+            canvas.setPointerCapture(e.pointerId);
+            inspectAtCanvasEvent(canvas, e);
+        });
+        canvas.addEventListener('pointermove', (e) => {
+            if (!scrubbing) return;
+            inspectAtCanvasEvent(canvas, e);
+        });
+        const stopScrub = (e) => {
+            if (!scrubbing) return;
+            scrubbing = false;
+            if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+        };
+        canvas.addEventListener('pointerup', stopScrub);
+        canvas.addEventListener('pointercancel', stopScrub);
+    }
+
+    // --- Quiz Data & Modal Shell ---
+    const QUIZ_DATA = [
+        {
+            q: 'When the car moves "At constant velocity" with u = +10 m/s, what do the s–t, v–t, and a–t graphs look like?',
+            choices: [
+                'A. Straight sloped s–t line, horizontal v–t line at +10 m/s, and a–t line along 0',
+                'B. Curved parabolic s–t graph, sloped v–t line, and positive constant a–t line',
+                'C. Horizontal s–t line at +10 m, v–t line along 0, and a–t line along 0',
+                'D. Straight sloped s–t line, v–t line along 0, and sloped a–t line'
+            ],
+            ans: 'A. Constant positive velocity gives a constant positive gradient on s–t, a flat line at v = +10 m/s, and zero acceleration.'
+        },
+        {
+            q: 'In "Motion of ball projected upwards" (taking upwards as positive), what are the velocity and acceleration at the highest point of the motion?',
+            choices: [
+                'A. v = 0 m/s, a = 0 m/s²',
+                'B. v = 0 m/s, a = −9.81 m/s²',
+                'C. v = +9.81 m/s, a = 0 m/s²',
+                'D. v = −9.81 m/s, a = −9.81 m/s²'
+            ],
+            ans: 'B. At the peak the ball is momentarily at rest (v = 0), but gravity still acts downwards so a remains −9.81 m/s² throughout.'
+        },
+        {
+            q: 'Compare "Motion of ball released from rest" under Upwards (+) vs Downwards (+). How do the v–t and a–t graphs change?',
+            ans: 'Both v–t and a–t reflect across the time axis: under Upwards (+), v decreases linearly with gradient −9.81 m/s² and a = −9.81 m/s²; under Downwards (+), v increases linearly with gradient +9.81 m/s² and a = +9.81 m/s².'
+        },
+        {
+            q: 'In "Motion of ball bouncing with rebounds" (with e = 0.75, taking upwards as positive), why are all the slanted segments on the v–t graph parallel to each other?',
+            choices: [
+                'A. Because the ball rebounds to the same height every time',
+                'B. Because the ball loses no kinetic energy on impact',
+                'C. Because while in the air between bounces, the acceleration is always −9.81 m/s²',
+                'D. Because the displacement is always zero'
+            ],
+            ans: 'C. The gradient of the v–t graph equals acceleration; during every airborne phase, only gravity acts, so every segment has the same gradient (−9.81 m/s²).'
+        },
+        {
+            q: 'Run "Motion of ball bouncing with rebounds" with e = 0.75 and shade the area under the v–t graph. How does the area of the upward triangle after the first bounce compare to the downward triangle before the first bounce?',
+            ans: 'Each rebound triangle has a smaller area (by a factor of e² = 0.5625) because the ball loses kinetic energy during the inelastic impact and therefore reaches a lower maximum height.'
+        }
+    ];
+
+    let showQuizAnswers = false;
+
+    function renderQuiz() {
+        const box = document.getElementById('quiz-body');
+        box.innerHTML = QUIZ_DATA.map((item, idx) => {
+            const n = idx + 1;
+            const choicesHtml = item.choices
+                ? `<div class="grid gap-1.5 mt-2">${item.choices.map((c) => `
+                    <label class="quiz-opt flex items-start gap-2 rounded-lg border border-slate-600 bg-slate-900/60 p-2 cursor-pointer hover:border-indigo-400 transition">
+                        <input type="radio" name="q${n}" class="mt-0.5 accent-blue-500">
+                        <span class="text-xs sm:text-sm">${c}</span>
+                    </label>`).join('')}</div>`
+                : `<p class="text-xs text-slate-400 text-muted mt-1">Test this in the simulation first, then compare with the reference answer.</p>`;
+
+            const ansHtml = showQuizAnswers
+                ? `<div class="quiz-ans mt-2 text-xs text-emerald-300 bg-emerald-950/50 border border-emerald-700/60 rounded-lg p-2.5"><strong>Reference Answer:</strong> ${item.ans}</div>`
+                : '';
+
+            return `<div class="quiz-item"><p class="font-semibold text-title">Q${n}. ${item.q}</p>${choicesHtml}${ansHtml}</div>`;
+        }).join('');
+        document.getElementById('btn-quiz-answers').textContent = showQuizAnswers ? 'Hide answers' : 'Show answers';
+    }
+
+    function openModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.remove('hidden');
+        requestAnimationFrame(() => {
+            el.classList.remove('opacity-0');
+            const panel = el.querySelector('[data-modal-panel]');
+            if (panel) panel.classList.remove('scale-95');
+        });
+        if (window.MathJax && MathJax.typesetPromise) {
+            MathJax.typesetPromise([el]).catch(() => {});
+        }
+    }
+
+    function closeModal(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.add('opacity-0');
+        const panel = el.querySelector('[data-modal-panel]');
+        if (panel) panel.classList.add('scale-95');
+        setTimeout(() => el.classList.add('hidden'), 200);
+    }
+
+    // --- Initialization ---
+    function init() {
+        document.getElementById('btn-steps').addEventListener('click', () => openModal('modal-steps'));
+        document.getElementById('btn-principle').addEventListener('click', () => openModal('modal-principle'));
+        document.getElementById('btn-quiz').addEventListener('click', () => openModal('modal-quiz'));
+        document.getElementById('btn-quiz-answers').addEventListener('click', () => {
+            showQuizAnswers = !showQuizAnswers;
+            renderQuiz();
+        });
+        document.querySelectorAll('[data-close-modal]').forEach((btn) => {
+            btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+        });
+        ['modal-steps', 'modal-principle', 'modal-quiz'].forEach((id) => {
+            const el = document.getElementById(id);
+            el.addEventListener('click', (e) => { if (e.target === el) closeModal(id); });
+        });
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') ['modal-steps', 'modal-principle', 'modal-quiz'].forEach(closeModal);
+        });
+
+        bindGraphInspection(chartST);
+        bindGraphInspection(chartVT);
+        bindGraphInspection(chartAT);
+
+        window.addEventListener('resize', () => {
+            resizeAllCanvases();
+            renderAll();
+        });
+
+        renderQuiz();
+        configureVelocitySlider();
+        resizeAllCanvases();
+        resetCurrentRun();
+    }
+
+    window.onload = init;
+</script>
+</body>
+</html>
